@@ -14,12 +14,15 @@ Dos tocadiscos interactivos que funcionan en el navegador, sin instalar nada.
 - Poner un disco, mover el brazo a cualquier parte de la canción y hacer scratch.
 - Cambiar entre 33 y 45 RPM, y ajustar el volumen y la vejez del sonido.
 - Crear discos propios con un archivo de audio o un enlace de Spotify, con color, etiqueta, portada y dedicatoria.
+- Pegar un enlace de Spotify y que el título, la portada, el color y el artista se llenen solos.
+- Manejar Spotify desde el tocadiscos: el brazo busca en la canción y los botones tocan o paran.
 - Escuchar cinco pistas originales, generadas por código.
 
 ## Detalles
 
 - Los discos creados se guardan solo en el navegador (IndexedDB) y aparecen en las dos versiones.
-- El scratch, las RPM, la vejez y el volumen no afectan a Spotify, porque su reproductor no entrega el audio.
+- Spotify suena en su reproductor oficial. Sin sesión iniciada puede dar solo un adelanto. Las RPM, la vejez y el volumen no cambian su sonido, porque no entrega el audio.
+- Spotify no da el artista sin clave: se deduce comparando la portada con la búsqueda pública de iTunes.
 - La escena usa [Three.js](https://threejs.org) 0.170 y el sonido usa la Web Audio API.
 
 ## Estructura
