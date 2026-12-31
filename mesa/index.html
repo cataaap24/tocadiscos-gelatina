@@ -374,8 +374,10 @@ function step(r,dt){const K=q=>1-Math.exp(-dt*q);let ty=.05+rank(r)*.095;
  r.a+=r.w*dt;r.y+=(ty-r.y)*K(r.m=='held'?14:9);const k=r.m=='held'&&!calm?.0042:0;pose(r,clamp(r.vz*k,-.3,.3),clamp(-r.vx*k,-.3,.3))}
 const rank=r=>{let i=0;for(const o of recs)if(o.m=='free'&&o.n<r.n)i++;return i},qa=new T.Quaternion,qb=new T.Quaternion,eu=new T.Euler;
 function pose(r,ax,az){r.g.position.set(r.x,r.y,r.z);qa.setFromEuler(eu.set(ax,0,az));qb.setFromAxisAngle(cam.up.set(0,1,0),r.a);cam.up.set(0,0,-1);r.g.quaternion.copy(qa).multiply(qb)}
+/* Pausas largas sin que nadie toque nada son del navegador con la ventana tapada, no de un equipo lento */
+let lastIn=0;for(const e of['pointermove','pointerdown','keydown'])addEventListener(e,()=>lastIn=performance.now(),{passive:true});
 function frame(t){requestAnimationFrame(frame);const raw=(t-t0)/1000;t0=t;if(document.hidden)return;let dt=Math.min(.05,raw||.016);const K=r=>1-Math.exp(-dt*r);
- if(raw<.3&&still==0){slow+=raw;if(++nf==45){if(slow/nf>.019&&tier<3){tier++;dpr=[0,1,.85,.7][tier]*(tier==1?Math.min(1,dpr):1);size()}slow=nf=0}}spTick();
+ if(raw<.6&&(raw<.12||t-lastIn<1500)&&still==0){slow+=raw;if(++nf==45){if(slow/nf>.019&&tier<3){tier++;dpr=[0,1,.85,.7][tier]*(tier==1?Math.min(1,dpr):1);size()}slow=nf=0}}spTick();
  const want=S.motor?(S.fast?1.35:1):0;if(!S.scr){S.rate+=(want-S.rate)*(1-Math.exp(-dt*(want?6:3.2)));if(!want&&S.rate<.002)S.rate=0;S.ang+=S.rate*200*dt}
  if(!S.drag)S.arm+=((S.armTo??armOf())-S.arm)*K(S.armTo==null?(S.down&&Math.abs(armOf()-S.arm)>2?5:14):6);
  if(S.ended&&S._buf){S.ended=false;S.pos=0;lift('Se acabó. Toca el botón rojo para repetir, o pon otro disco.')}
