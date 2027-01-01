@@ -423,15 +423,20 @@ let flat=false;function lens(){if(!lensOK||flat)return;requestAnimationFrame(()=
  x.putImageData(im,0,0);$('L'+id)?.remove();$('lenses').insertAdjacentHTML('beforeend',`<filter id="L${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="${id=='dock'?90:46}" xChannelSelector="R" yChannelSelector="G"/></filter>`);el.style.backdropFilter=`blur(3px) url(#L${id}) blur(2px) saturate(1.6)`}})}
 
 /* ---------- Cuadro a cuadro ---------- */
-let W=0,H=0;function size(){W=innerWidth;H=innerHeight;dpr=Math.min(dpr,Math.max(.75,Math.sqrt(1.4e6/(W*H))));R3.shadowMap.needsUpdate=true;R3.setPixelRatio(dpr);R3.setSize(W,H,false);cam.aspect=W/H;U.asp.value=W/H;U.th.value=lyM?thL():thB();lyI=-1;if(tword&&!lyM)word(tword);lens()}
+let W=0,H=0;function size(){W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,[2,1,1,.9,.7][tier],Math.max(.75,Math.sqrt(1.4e6/(W*H))));R3.shadowMap.needsUpdate=true;R3.setPixelRatio(dpr);R3.setSize(W,H,false);cam.aspect=W/H;U.asp.value=W/H;U.th.value=lyM?thL():thB();lyI=-1;if(tword&&!lyM)word(tword);lens()}
 addEventListener('resize',size);new ResizeObserver(lens).observe($('dock'));
 const ease=x=>x<.5?4*x*x*x:1-(-2*x+2)**3/2,M4=new T.Matrix4,q1=new T.Quaternion,q2=new T.Quaternion,v1=V(0,0,0),v2=V(0,0,0),s1=V(1,1,1),tilt=new T.Quaternion().setFromAxisAngle(V(1,0,0),Math.PI/2),dcol=new T.Color,fq=new Uint8Array(128),tmp=new T.Object3D;
 let lastK='',t0=performance.now(),tm=0,tick=0,bass=0,slow=0,nf=0,tier=0;const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-/* Pausas largas sin que nadie toque nada son del navegador con la ventana tapada, no de un equipo lento */
-let lastIn=0;for(const e of['pointermove','pointerdown','keydown'])addEventListener(e,()=>lastIn=performance.now(),{passive:true});
+/* Calidad automática: baja si 45 cuadros seguidos van lentos y sube de nuevo cuando todo va fluido.
+   Una pausa larga sin que nadie toque nada es del navegador (ventana tapada): esa racha no cuenta. */
+let lastIn=-1e4,good=0,ups=0,bestF=1;for(const e of['pointermove','pointerdown','keydown'])addEventListener(e,()=>lastIn=performance.now(),{passive:true});
+for(const e of['focus','resize'])addEventListener(e,()=>{ups=0;slow=nf=0});
+function judge(raw,t,max){if(raw>.12&&t-lastIn>1500||raw>.6){slow=nf=good=0;return}slow+=raw;if(++nf<45)return;const f=slow/nf;slow=nf=0;bestF=Math.min(bestF,f);
+ if(f>.019){good=0;if(tier<max){tier++;quality()}}else if(tier&&ups<max&&f<bestF*1.15&&++good==8){good=0;ups++;tier--;quality()}}
+function quality(){flat=tier>0;for(const i of['dock','new']){$(i).style.backdropFilter='';delete $(i).dataset.k}document.body.classList.toggle('lite',tier>1);R3.transmissionResolutionScale=tier>1?.35:.5;bodyM.dispersion=tier>1?0:3;const s=tier>2;bodyM.transmission=s?0:1;bodyM.transparent=s;bodyM.opacity=s?.35:1;bodyM.depthWrite=!s;bodyM.needsUpdate=true;size()}
 function frame(t){requestAnimationFrame(frame);const raw=(t-t0)/1000,dt=Math.min(.05,raw);t0=t;if(document.hidden)return;tm+=dt;const K=r=>1-Math.exp(-dt*r);
  // Si el equipo va lento, baja la calidad por pasos.
- if(raw<.6&&(raw<.12||t-lastIn<1500)){slow+=raw;if(++nf==45){const f=slow/nf;if(f>.019&&tier<4){tier++;if(tier==1){flat=true;for(const i of['dock','new'])$(i).style.backdropFilter='';dpr=Math.min(dpr,1)}if(tier==2){R3.transmissionResolutionScale=.35;bodyM.dispersion=0;bodyM.needsUpdate=true;document.body.classList.add('lite')}if(tier==3){bodyM.transmission=0;bodyM.transparent=true;bodyM.opacity=.35;bodyM.depthWrite=false;bodyM.needsUpdate=true;dpr=Math.min(dpr,.9)}if(tier==4)dpr=.7;size()}slow=nf=0}}spTick();
+ judge(raw,t,4);spTick();
  // Motor
  const want=S.motor?(S.fast?1.35:1):0;if(!S.scr){S.rate+=(want-S.rate)*(1-Math.exp(-dt*(want?7:3.2)));if(!want&&S.rate<.002)S.rate=0;S.ang+=S.rate*200*dt}
  if(!S.drag)S.arm+=((S.armTo??armOf())-S.arm)*K(S.armTo==null?14:6);

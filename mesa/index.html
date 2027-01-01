@@ -358,7 +358,7 @@ function lyDraw(L,dt){const on=!!L;if(on!=lyM&&(on||(lyG+=dt)>.35)){lyM=on;lyG=0
 
 /* ---------- Cuadro a cuadro ---------- */
 let W=innerWidth,H=innerHeight,por=W/H<.8,u=50,D=60;
-function size(){still=0;W=innerWidth;H=innerHeight;dpr=Math.min(dpr,Math.max(.8,Math.sqrt(1.7e6/(W*H))));por=W/H<.8;const mid=W/H<1.2;u=Math.min(W*(por?.94:mid?.8:.56)/DW,H*(por?.42:.58)/DH);D=H/u/2/Math.tan(10*Math.PI/180);R3.setPixelRatio(dpr);R3.setSize(W,H,false);R3.shadowMap.needsUpdate=true;cam.aspect=W/H;cam.far=D*2.6+30;cam.near=D*.5;cam.updateProjectionMatrix();
+function size(){still=0;W=innerWidth;H=innerHeight;dpr=Math.min(devicePixelRatio||1,[2,1,.85,.7][tier],Math.max(.8,Math.sqrt(1.7e6/(W*H))));por=W/H<.8;const mid=W/H<1.2;u=Math.min(W*(por?.94:mid?.8:.56)/DW,H*(por?.42:.58)/DH);D=H/u/2/Math.tan(10*Math.PI/180);R3.setPixelRatio(dpr);R3.setSize(W,H,false);R3.shadowMap.needsUpdate=true;cam.aspect=W/H;cam.far=D*2.6+30;cam.near=D*.5;cam.updateProjectionMatrix();
  deck.home=V(W/u*(por?0:mid?.02:.03),0,H/u*(por?-.17:mid?-.11:-.09));if(!lyM)deck.position.copy(deck.home);lyI=-1;const s=Math.max(W,H)/u*.74;Object.assign(sun.shadow.camera,{left:-s,right:s,top:s,bottom:-s,near:1,far:90});sun.shadow.camera.updateProjectionMatrix();sun.position.set(-15,34,-17);cam.position.set(0,D*lyZ,0);cam.up.set(0,0,-1);cam.lookAt(0,0,0);cam.updateMatrixWorld();for(const f of F)fit(f.firstElementChild);tls=letters(F[front])}
 addEventListener('resize',()=>{const a=W/u,b=H/u;size();for(const r of recs){r.x*=W/u/a;r.z*=H/u/b;r.home=r.to=null}if(S.motor)part(true)});
 const ease=x=>1-(1-x)**3,fq=new Uint8Array(128);let lastK='',lastV='',still=0,t0=0,tick=0,slow=0,nf=0,tier=0;const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
@@ -374,10 +374,15 @@ function step(r,dt){const K=q=>1-Math.exp(-dt*q);let ty=.05+rank(r)*.095;
  r.a+=r.w*dt;r.y+=(ty-r.y)*K(r.m=='held'?14:9);const k=r.m=='held'&&!calm?.0042:0;pose(r,clamp(r.vz*k,-.3,.3),clamp(-r.vx*k,-.3,.3))}
 const rank=r=>{let i=0;for(const o of recs)if(o.m=='free'&&o.n<r.n)i++;return i},qa=new T.Quaternion,qb=new T.Quaternion,eu=new T.Euler;
 function pose(r,ax,az){r.g.position.set(r.x,r.y,r.z);qa.setFromEuler(eu.set(ax,0,az));qb.setFromAxisAngle(cam.up.set(0,1,0),r.a);cam.up.set(0,0,-1);r.g.quaternion.copy(qa).multiply(qb)}
-/* Pausas largas sin que nadie toque nada son del navegador con la ventana tapada, no de un equipo lento */
-let lastIn=0;for(const e of['pointermove','pointerdown','keydown'])addEventListener(e,()=>lastIn=performance.now(),{passive:true});
+/* Calidad automática: baja si 45 cuadros seguidos van lentos y sube de nuevo cuando todo va fluido.
+   Una pausa larga sin que nadie toque nada es del navegador (ventana tapada): esa racha no cuenta. */
+let lastIn=-1e4,good=0,ups=0,bestF=1;for(const e of['pointermove','pointerdown','keydown'])addEventListener(e,()=>lastIn=performance.now(),{passive:true});
+for(const e of['focus','resize'])addEventListener(e,()=>{ups=0;slow=nf=0});
+function judge(raw,t,max){if(raw>.12&&t-lastIn>1500||raw>.6){slow=nf=good=0;return}slow+=raw;if(++nf<45)return;const f=slow/nf;slow=nf=0;bestF=Math.min(bestF,f);
+ if(f>.019){good=0;if(tier<max){tier++;quality()}}else if(tier&&ups<max&&f<bestF*1.15&&++good==8){good=0;ups++;tier--;quality()}}
+function quality(){size()}
 function frame(t){requestAnimationFrame(frame);const raw=(t-t0)/1000;t0=t;if(document.hidden)return;let dt=Math.min(.05,raw||.016);const K=r=>1-Math.exp(-dt*r);
- if(raw<.6&&(raw<.12||t-lastIn<1500)&&still==0){slow+=raw;if(++nf==45){if(slow/nf>.019&&tier<3){tier++;dpr=[0,1,.85,.7][tier]*(tier==1?Math.min(1,dpr):1);size()}slow=nf=0}}spTick();
+ if(still==0)judge(raw,t,3);spTick();
  const want=S.motor?(S.fast?1.35:1):0;if(!S.scr){S.rate+=(want-S.rate)*(1-Math.exp(-dt*(want?6:3.2)));if(!want&&S.rate<.002)S.rate=0;S.ang+=S.rate*200*dt}
  if(!S.drag)S.arm+=((S.armTo??armOf())-S.arm)*K(S.armTo==null?(S.down&&Math.abs(armOf()-S.arm)>2?5:14):6);
  if(S.ended&&S._buf){S.ended=false;S.pos=0;lift('Se acabó. Toca el botón rojo para repetir, o pon otro disco.')}
